@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>프리미엄 오목 배틀</title>
+<style>
+    *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+
+    body{
+        margin:0;
+        min-height:100vh;
+        font-family:Arial, "Noto Sans KR", sans-serif;
+        background:
+            radial-gradient(circle at top, #3b2c6f 0%, #16172b 45%, #0b0d18 100%);
+        color:#fff;
+        display:flex;
+        justify-content:center;
+        align-items:center;
+        overflow:hidden;
+    }
+
+    .app{
+        width:100%;
+        max-width:720px;
+        min-height:100vh;
+        display:flex;
+        flex-direction:column;
+        padding:12px;
+        gap:10px;
+    }
+
+    .topbar{
+        display:flex;
+        justify-content:space-between;
+        align-items:center;
+        padding:12px 14px;
+        border-radius:18px;
+        background:linear-gradient(135deg, rgba(255,255,255,0.17), rgba(255,255,255,0.06));
+        box-shadow:0 10px 30px rgba(0,0,0,0.35);
+        backdrop-filter:blur(10px);
+        border:1px solid rgba(255,255,255,0.14);
+    }
+
+    .title{
+        font-size:20px;
+        font-weight:900;
+        letter-spacing:-0.5px;
+    }
+
+    .badge{
+        padding:7px 11px;
+        border-radius:999px;
+        font-size:13px;
+        font-weight:800;
+        background:#ffd95a;
+        color:#2a1c00;
+        box-shadow:0 4px 10px rgba(255,217,90,0.35);
+    }
+
+    .players{
+        display:grid;
+        grid-template-columns:1fr 1fr;
+        gap:10px;
+    }
+
+    .player{
+        position:relative;
+        border-radius:18px;
+        padding:12px;
+        background:rgba(255,255,255,0.08);
+        border:1px solid rgba(255,255,255,0.12);
+        box-shadow:0 8px 20px rgba(0,0,0,0.25);
+        transition:0.2s;
+        overflow:hidden;
+    }
+
+    .player.active{
+        transform:translateY(-2px);
+        border-color:#ffd95a;
+        box-shadow:0 0 0 2px rgba(255,217,90,0.25), 0 10px 25px rgba(0,0,0,0.35);
+    }
+
+    .player.active::after{
+        content:"";
+        position:absolute;
+        left:0;
+        top:0;
+        width:100%;
+        height:4px;
+        background:linear-gradient(90deg,#ffd95a,#ff8a3d);
+    }
+
+    .p-name{
+        display:flex;
+        align-items:center;
+        gap:7px;
+        font-weight:900;
+        font-size:15px;
+    }
+
+    .mini-stone{
+        width:18px;
+        height:18px;
+        border-radius:50%;
+        display:inline-block;
+        border:1px solid rgba(255,255,255,0.6);
+    }
+
+    .black-stone{
+        background:radial-gradient(circle at 35% 30%, #777, #050505 70%);
+    }
+
+    .white-stone{
+        background:radial-gradient(circle at 35% 30%, #fff, #cfcfcf 75%);
+    }
+
+    .p-sub{
+        margin-top:5px;
+        color:#c9c9d8;
+        font-size:12px;
+    }
+
+    .status{
+        text-align:center;
+        font-size:17px;
+        font-weight:900;
+        padding:10px 12px;
+        border-radius:16px;
+        background:rgba(0,0,0,0.22);
+        color:#ffe58a;
+        min-height:43px;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+    }
+
+    .board-wrap{
+        flex:1;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        min-height:0;
+    }
+
+    .board-frame{
+        position:relative;
+        padding:12px;
+        border-radius:24px;
+        background:linear-gradient(135deg,#f7d084,#9b5a24);
+        box-shadow:
+            inset 0 3px 4px rgba(255,255,255,0.55),
+            inset 0 -5px 8px rgba(0,0,0,0.25),
+            0 18px 45px rgba(0,0,0,0.48);
+        border:2px solid rgba(255,233,170,0.65);
+    }
+
+    canvas{
+        display:block;
+        border-radius:16px;
+        background:#d9a65d;
+        touch-action:none;
+        box-shadow:inset 0 0 18px rgba(89,45,10,0.45);
+    }
+
+    .last-label{
+        position:absolute;
+        pointer-events:none;
+        transform:translate(-50%, -50%);
+        width:22px;
+        height:22px;
+        border-radius:50%;
+        border:3px solid #ff3b3b;
+        box-shadow:0 0 8px rgba(255,0,0,0.65);
+        display:none;
+    }
+
+    .controls{
+        display:grid;
+        grid-template-columns:1fr 1fr 1fr;
+        gap:9px;
+    }
+
+    button{
+        border:none;
+        border-radius:16px;
+        padding:13px 6px;
+        font-size:15px;
+        font-weight:900;
+        color:#fff;
+        background:linear-gradient(180deg,#5d8cff,#3156d4);
+        box-shadow:0 6px 0 #19338f, 0 10px 20px rgba(0,0,0,0.3);
+    }
+
+    button:active{
+        transform:translateY(3px);
+        box-shadow:0 3px 0 #19338f, 0 6px 12px rgba(0,0,0,0.25);
+    }
+
+    button.gold{
+        background:linear-gradient(180deg,#ffd95a,#f09b2f);
+        color:#332000;
+        box-shadow:0 6px 0 #a85d12, 0 10px 20px rgba(0,0,0,0.3);
+    }
+
+    button.red{
+        background:linear-gradient(180deg,#ff6b6b,#d83737);
+        box-shadow:0 6px 0 #8e1d1d, 0 10px 20px rgba(0,0,0,0.3);
+    }
+
+    .modal{
+        position:fixed;
+        inset:0;
+        display:none;
+        align-items:center;
+        justify-content:center;
+        background:rgba(0,0,0,0.65);
+        z-index:10;
+        padding:20px;
+    }
+
+    .modal-card{
+        width:100%;
+        max-width:330px;
+        padding:24px;
+        border-radius:24px;
+        text-align:center;
+        background:linear-gradient(160deg,#ffffff,#f3e4c5);
+        color:#30210c;
+        box-shadow:0 20px 60px rgba(0,0,0,0.55);
+    }
+
+    .modal-card h2{
+        margin:0 0 8px;
+        font-size:28px;
+    }
+
+    .modal-card p{
+        margin:0 0 18px;
+        font-weight:800;
+    }
+
+    @media(max-height:700px){
+        .topbar{padding:9px 12px;}
+        .player{padding:9px;}
+        .status{padding:7px;font-size:15px;}
+        button{padding:10px 6px;}
+    }
+</style>
+</head>
+<body>
+
+<div class="app">
+    <div class="topbar">
+        <div class="title">✨ 프리미엄 오목 배틀</div>
+        <div class="badge" id="moveCount">0수</div>
+    </div>
+
+    <div class="players">
+        <div class="player active" id="blackPanel">
+            <div class="p-name"><span class="mini-stone black-stone"></span> 흑돌</div>
+            <div class="p-sub" id="blackInfo">선공 · 현재 차례</div>
+        </div>
+        <div class="player" id="whitePanel">
+            <div class="p-name"><span class="mini-stone white-stone"></span> 백돌</div>
+            <div class="p-sub" id="whiteInfo">후공 · 대기</div>
+        </div>
+    </div>
+
+    <div class="status" id="status">흑돌 차례입니다</div>
+
+    <div class="board-wrap">
+        <div class="board-frame" id="boardFrame">
+            <canvas id="board"></canvas>
+            <div class="last-label" id="lastLabel"></div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button onclick="undoMove()">↩ 물리기</button>
+        <button class="gold" onclick="restartGame()">🔄 새 게임</button>
+        <button class="red" onclick="toggleGuide()">📘 도움말</button>
+    </div>
+</div>
+
+<div class="modal" id="modal" onclick="closeModal(event)">
+    <div class="modal-card">
+        <h2 id="modalTitle">승리!</h2>
+        <p id="modalText">다시 도전해볼까요?</p>
+        <button class="gold" onclick="restartGame()">새 게임 시작</button>
+    </div>
+</div>
+
+<script>
+const boardSize = 15;
+const canvas = document.getElementById("board");
+const ctx = canvas.getContext("2d");
+const lastLabel = document.getElementById("lastLabel");
+const boardFrame = document.getElementById("boardFrame");
+
+let size;
+let gap;
+let board = [];
+let currentPlayer = 1;
+let gameOver = false;
+let history = [];
+let winningLine = [];
+
+function setupCanvas(){
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+
+    size = Math.min(w * 0.91, h * 0.55, 620);
+    size = Math.max(size, 310);
+
+    canvas.width = size;
+    canvas.height = size;
+    gap = size / (boardSize + 1);
+}
+
+function initBoard(){
+    board = Array.from({length:boardSize}, ()=>Array(boardSize).fill(0));
+    currentPlayer = 1;
+    gameOver = false;
+    history = [];
+    winningLine = [];
+    hideLastLabel();
+    updateUI();
+    drawBoard();
+    document.getElementById("modal").style.display = "none";
+}
+
+function drawBoard(){
+    ctx.clearRect(0,0,size,size);
+
+    const wood = ctx.createLinearGradient(0,0,size,size);
+    wood.addColorStop(0,"#e6bb73");
+    wood.addColorStop(0.5,"#d59a4d");
+    wood.addColorStop(1,"#b87533");
+    ctx.fillStyle = wood;
+    ctx.fillRect(0,0,size,size);
+
+    ctx.strokeStyle = "rgba(71,38,12,0.65)";
+    ctx.lineWidth = 1.2;
+
+    for(let i=0;i<boardSize;i++){
+        const p = gap + i * gap;
+
+        ctx.beginPath();
+        ctx.moveTo(gap, p);
+        ctx.lineTo(gap * boardSize, p);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(p, gap);
+        ctx.lineTo(p, gap * boardSize);
+        ctx.stroke();
+    }
+
+    const stars = [[3,3],[3,7],[3,11],[7,3],[7,7],[7,11],[11,3],[11,7],[11,11]];
+    stars.forEach(([x,y])=>{
+        ctx.beginPath();
+        ctx.arc(gap+x*gap, gap+y*gap, Math.max(3, gap*0.11), 0, Math.PI*2);
+        ctx.fillStyle = "rgba(50,27,9,0.85)";
+        ctx.fill();
+    });
+
+    for(let y=0;y<boardSize;y++){
+        for(let x=0;x<boardSize;x++){
+            if(board[y][x] !== 0){
+                drawStone(x,y,board[y][x]);
+            }
+        }
+    }
+
+    drawWinningLine();
+    showLastLabel();
+}
+
+function drawStone(x,y,player){
+    const px = gap + x * gap;
+    const py = gap + y * gap;
+    const r = gap * 0.42;
+
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,0.45)";
+    ctx.shadowBlur = 7;
+    ctx.shadowOffsetY = 3;
+
+    const g = ctx.createRadialGradient(px-r*0.35, py-r*0.45, r*0.15, px, py, r);
+    if(player === 1){
+        g.addColorStop(0,"#777");
+        g.addColorStop(0.45,"#222");
+        g.addColorStop(1,"#020202");
+    }else{
+        g.addColorStop(0,"#ffffff");
+        g.addColorStop(0.55,"#eeeeee");
+        g.addColorStop(1,"#bdbdbd");
+    }
+
+    ctx.beginPath();
+    ctx.arc(px, py, r, 0, Math.PI*2);
+    ctx.fillStyle = g;
+    ctx.fill();
+
+    ctx.restore();
+
+    // 돌 안쪽 하이라이트
+    ctx.beginPath();
+    ctx.arc(px-r*0.25, py-r*0.28, r*0.17, 0, Math.PI*2);
+    ctx.fillStyle = player === 1 ? "rgba(255,255,255,0.16)" : "rgba(255,255,255,0.7)";
+    ctx.fill();
+
+    // 착수 순서 표시
+    const order = history.findIndex(m => m.x === x && m.y === y) + 1;
+    if(order > 0){
+        ctx.font = `bold ${Math.max(9, gap*0.33)}px Arial`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = player === 1 ? "#ffffff" : "#222222";
+        ctx.globalAlpha = order === history.length ? 1 : 0.72;
+        ctx.fillText(order, px, py+1);
+        ctx.globalAlpha = 1;
+    }
+}
+
+function drawWinningLine(){
+    if(winningLine.length < 5) return;
+
+    ctx.save();
+    ctx.strokeStyle = "#ff3333";
+    ctx.lineWidth = Math.max(4, gap*0.14);
+    ctx.lineCap = "round";
+    ctx.shadowColor = "rgba(255,0,0,0.75)";
+    ctx.shadowBlur = 12;
+
+    const first = winningLine[0];
+    const last = winningLine[winningLine.length-1];
+
+    ctx.beginPath();
+    ctx.moveTo(gap + first.x*gap, gap + first.y*gap);
+    ctx.lineTo(gap + last.x*gap, gap + last.y*gap);
+    ctx.stroke();
+    ctx.restore();
+}
+
+function showLastLabel(){
+    if(history.length === 0 || gameOver && winningLine.length > 0){
+        if(history.length === 0) hideLastLabel();
+        return;
+    }
+
+    const last = history[history.length-1];
+    const x = 12 + gap + last.x*gap;
+    const y = 12 + gap + last.y*gap;
+
+    lastLabel.style.display = "block";
+    lastLabel.style.left = x + "px";
+    lastLabel.style.top = y + "px";
+    lastLabel.style.width = Math.max(18, gap*0.72) + "px";
+    lastLabel.style.height = Math.max(18, gap*0.72) + "px";
+}
+
+function hideLastLabel(){
+    lastLabel.style.display = "none";
+}
+
+function getBoardPosition(clientX, clientY){
+    const rect = canvas.getBoundingClientRect();
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+
+    return {
+        bx: Math.round((x-gap)/gap),
+        by: Math.round((y-gap)/gap)
+    };
+}
+
+function placeStone(bx, by){
+    if(gameOver) return;
+    if(bx < 0 || bx >= boardSize || by < 0 || by >= boardSize) return;
+    if(board[by][bx] !== 0) return;
+
+    board[by][bx] = currentPlayer;
+    history.push({x:bx, y:by, player:currentPlayer});
+
+    const result = checkWin(bx, by, currentPlayer);
+    if(result.win){
+        gameOver = true;
+        winningLine = result.line;
+        drawBoard();
+        updateUI();
+        const winner = currentPlayer === 1 ? "흑돌" : "백돌";
+        setTimeout(()=>showWinModal(winner), 250);
+        return;
+    }
+
+    currentPlayer = currentPlayer === 1 ? 2 : 1;
+    drawBoard();
+    updateUI();
+}
+
+function checkWin(x,y,player){
+    const dirs = [[1,0],[0,1],[1,1],[1,-1]];
+
+    for(const [dx,dy] of dirs){
+        let line = [{x,y}];
+
+        let nx = x+dx, ny = y+dy;
+        while(inBoard(nx,ny) && board[ny][nx] === player){
+            line.push({x:nx,y:ny});
+            nx += dx; ny += dy;
+        }
+
+        nx = x-dx; ny = y-dy;
+        while(inBoard(nx,ny) && board[ny][nx] === player){
+            line.unshift({x:nx,y:ny});
+            nx -= dx; ny -= dy;
+        }
+
+        if(line.length >= 5){
+            return {win:true, line:line.slice(0, line.length)};
+        }
+    }
+    return {win:false, line:[]};
+}
+
+function inBoard(x,y){
+    return x >= 0 && x < boardSize && y >= 0 && y < boardSize;
+}
+
+function updateUI(){
+    document.getElementById("moveCount").textContent = history.length + "수";
+    document.getElementById("blackPanel").classList.toggle("active", currentPlayer === 1 && !gameOver);
+    document.getElementById("whitePanel").classList.toggle("active", currentPlayer === 2 && !gameOver);
+
+    document.getElementById("blackInfo").textContent =
+        currentPlayer === 1 && !gameOver ? "선공 · 현재 차례" : "선공 · 대기";
+    document.getElementById("whiteInfo").textContent =
+        currentPlayer === 2 && !gameOver ? "후공 · 현재 차례" : "후공 · 대기";
+
+    const status = document.getElementById("status");
+    if(gameOver){
+        status.textContent = currentPlayer === 1 ? "🎉 흑돌 승리!" : "🎉 백돌 승리!";
+    }else{
+        status.textContent = currentPlayer === 1 ? "⚫ 흑돌 차례입니다" : "⚪ 백돌 차례입니다";
+    }
+}
+
+function undoMove(){
+    if(history.length === 0) return;
+    if(gameOver){
+        gameOver = false;
+        winningLine = [];
+        document.getElementById("modal").style.display = "none";
+    }
+
+    const last = history.pop();
+    board[last.y][last.x] = 0;
+    currentPlayer = last.player;
+
+    drawBoard();
+    updateUI();
+}
+
+function restartGame(){
+    initBoard();
+}
+
+function showWinModal(winner){
+    document.getElementById("modalTitle").textContent = "🏆 " + winner + " 승리!";
+    document.getElementById("modalText").textContent = "마지막 돌과 승리 라인을 표시했어요.";
+    document.getElementById("modal").style.display = "flex";
+}
+
+function toggleGuide(){
+    document.getElementById("modalTitle").textContent = "📘 게임 방법";
+    document.getElementById("modalText").innerHTML =
+        "같은 색 돌 5개를 가로·세로·대각선으로 먼저 연결하면 승리합니다.<br><br>돌 안 숫자는 착수 순서이고, 빨간 원은 마지막 돌입니다.";
+    document.getElementById("modal").style.display = "flex";
+}
+
+function closeModal(e){
+    if(e.target.id === "modal"){
+        document.getElementById("modal").style.display = "none";
+    }
+}
+
+canvas.addEventListener("click", e=>{
+    const {bx, by} = getBoardPosition(e.clientX, e.clientY);
+    placeStone(bx, by);
+});
+
+canvas.addEventListener("touchstart", e=>{
+    e.preventDefault();
+    const t = e.touches[0];
+    const {bx, by} = getBoardPosition(t.clientX, t.clientY);
+    placeStone(bx, by);
+},{passive:false});
+
+window.addEventListener("resize", ()=>{
+    setupCanvas();
+    drawBoard();
+    updateUI();
+});
+
+setupCanvas();
+initBoard();
+</script>
+</body>
+</html>
